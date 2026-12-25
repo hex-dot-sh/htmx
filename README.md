@@ -69,6 +69,8 @@ It needs Hex 0.1.0-pre.2 or newer. Until then `Htmx` is a module of Hex itself, 
 
 `Htmx.script()` loads htmx `4.0.2` from a CDN, with its integrity hash; `Htmx.version` is that number. `hex html-to-hex` turns HTML with `hx-*` attributes into code that uses this package, and `PageTest`, in Hex, follows those attributes in a test without a browser.
 
+[The guide](docs/guide.md) says more on each of them.
+
 ## Development
 
 ```sh
