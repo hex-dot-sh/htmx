@@ -1,0 +1,205 @@
+// `Htmx.Css`: names are escaped, and a list is `:is(...)` where htmx cuts.
+
+open Html
+
+let css = (s: Htmx.Css.t) => {
+  let res = Http.text("")->Htmx.Response.reselect(s)
+  Console.log(res.headers->Http.Headers.get("hx-reselect")->Option.getOr("-"))
+}
+
+let show = (a: Attr.t) => Console.log(div([a], [])->Html.toString)
+
+let panics = (f: () => 'a) =>
+  switch Task.isolate(f) {
+  | Ok(_) => Console.log("no panic")
+  | Error(p) => Console.log(p.message)
+  }
+
+let exampleSelectors = () => {
+  Console.log("-- elements")
+  css(Htmx.Css.Form)
+  css(Htmx.Css.Li)
+  css(Htmx.Css.H1)
+  css(Htmx.Css.Option)
+  css(Htmx.Css.Html)
+  css(Htmx.Css.Custom("my-card"))
+  css(Htmx.Css.Custom("x-2"))
+  Console.log("-- names")
+  css(Htmx.Css.Class("alert"))
+  css(Htmx.Css.Id("main"))
+  css(Htmx.Css.Attribute("disabled"))
+  css(Htmx.Css.AttributeIs("name", "csrf"))
+  css(Htmx.Css.AttributeIs("data-open", ""))
+  Console.log("-- escapes")
+  css(Htmx.Css.Class("md:flex"))
+  css(Htmx.Css.Class("w-1/2"))
+  css(Htmx.Css.Class("2xl"))
+  css(Htmx.Css.Class("-2x"))
+  css(Htmx.Css.Class("-"))
+  css(Htmx.Css.Class("--x"))
+  css(Htmx.Css.Class("a,b"))
+  css(Htmx.Css.Class("a:"))
+  css(Htmx.Css.Class("élan-ü"))
+  css(Htmx.Css.Class("a\"b'c"))
+  css(Htmx.Css.Class("a\\b"))
+  css(Htmx.Css.Id("x.y"))
+  css(Htmx.Css.Attribute("hx-on:click"))
+  css(Htmx.Css.AttributeIs("title", "a in b, c:d"))
+  css(Htmx.Css.AttributeIs("href", "/a?b=\"c\""))
+  css(Htmx.Css.AttributeIs("x", "\\"))
+  css(Htmx.Css.AttributeIs("x", "1a"))
+  Console.log("-- combinations")
+  css(Htmx.Css.And([Htmx.Css.Form, Htmx.Css.Class("search")]))
+  css(Htmx.Css.And([Htmx.Css.Class("a"), Htmx.Css.Li]))
+  css(
+    Htmx.Css.And(
+      [Htmx.Css.And([Htmx.Css.Li, Htmx.Css.Class("a")]), Htmx.Css.Id("x")],
+    ),
+  )
+  css(Htmx.Css.And([Htmx.Css.Li, Htmx.Css.Div]))
+  css(
+    Htmx.Css.And(
+      [Htmx.Css.Class("a"), Htmx.Css.Descendant(Htmx.Css.Nav, Htmx.Css.A)],
+    ),
+  )
+  css(
+    Htmx.Css.And(
+      [Htmx.Css.Class("a"), Htmx.Css.Any([Htmx.Css.Li, Htmx.Css.Dt])],
+    ),
+  )
+  css(Htmx.Css.Descendant(Htmx.Css.Nav, Htmx.Css.A))
+  css(Htmx.Css.Child(Htmx.Css.Ul, Htmx.Css.Li))
+  css(
+    Htmx.Css.Child(Htmx.Css.Descendant(Htmx.Css.Nav, Htmx.Css.Ul), Htmx.Css.Li),
+  )
+  css(
+    Htmx.Css.Descendant(
+      Htmx.Css.Any([Htmx.Css.Nav, Htmx.Css.Aside]),
+      Htmx.Css.A,
+    ),
+  )
+  css(Htmx.Css.Any([Htmx.Css.Class("a"), Htmx.Css.Id("b")]))
+  css(
+    Htmx.Css.Any(
+      [
+        Htmx.Css.Any([Htmx.Css.P]),
+        Htmx.Css.Descendant(Htmx.Css.Ul, Htmx.Css.Li),
+      ],
+    ),
+  )
+  Console.log("-- in htmx")
+  let list = Htmx.Css.Any([Htmx.Css.Form, Htmx.Css.Dialog])
+  show(Htmx.target(Htmx.Closest(list)))
+  show(Htmx.target(Htmx.Find(list)))
+  show(Htmx.target(Htmx.Next(list)))
+  show(Htmx.target(Htmx.Previous(list)))
+  show(Htmx.target(Htmx.Matches(list)))
+  show(Htmx.select(list))
+  show(Htmx.sync(Htmx.Closest(Htmx.Css.Class("md:x")), Htmx.Abort))
+  show(Htmx.status("4xx", ~select=Htmx.Css.AttributeIs("title", "a b")))
+  show(Htmx.Live.take(~on=Htmx.Click, Htmx.Live.Class("on"), ~among=list))
+  show(
+    Htmx.Live.text(
+      Htmx.Live.at(
+        Htmx.Matches(Htmx.Css.AttributeIs("title", "a in b")),
+        Htmx.Live.Data("n"),
+      ),
+    ),
+  )
+  show(
+    Htmx.Live.text(
+      Htmx.Live.at(Htmx.Closest(Htmx.Css.Class("w-1/2")), Htmx.Live.Data("n")),
+    ),
+  )
+  show(Htmx.Live.text(Htmx.Live.at(Htmx.Find(list), Htmx.Live.Data("n"))))
+  Console.log("-- panics")
+  panics(() => css(Htmx.Css.Class("")))
+  panics(() => css(Htmx.Css.Class("a b")))
+  panics(() => css(Htmx.Css.Id("a\tb")))
+  panics(() => css(Htmx.Css.Attribute("")))
+  panics(() => css(Htmx.Css.AttributeIs("a b", "x")))
+  panics(() => css(Htmx.Css.Custom("card")))
+  panics(() => css(Htmx.Css.Custom("My-card")))
+  panics(() => css(Htmx.Css.Custom("1-x")))
+  panics(() => css(Htmx.Css.And([])))
+  panics(() => css(Htmx.Css.Any([])))
+  panics(
+    () =>
+      show(
+        Htmx.target(
+          Htmx.Closest(Htmx.Css.Child(Htmx.Css.Ul, Htmx.Css.Any([]))),
+        ),
+      ),
+  )
+  // Output:
+  // -- elements
+  // form
+  // li
+  // h1
+  // option
+  // html
+  // my-card
+  // x-2
+  // -- names
+  // .alert
+  // #main
+  // [disabled]
+  // [name="csrf"]
+  // [data-open=""]
+  // -- escapes
+  // .md\3a flex
+  // .w-1\2f 2
+  // .\32xl
+  // .-\32x
+  // .\2d
+  // .--x
+  // .a\2c b
+  // .a\3a
+  // .élan-ü
+  // .a\22 b\27 c
+  // .a\5c b
+  // #x\2ey
+  // [hx-on\3a click]
+  // [title="a\20in\20 b\2c\20 c\3a d"]
+  // [href="\2f a\3f b\3d\22 c\22"]
+  // [x="\5c"]
+  // [x="1a"]
+  // -- combinations
+  // form.search
+  // li.a
+  // li.a#x
+  // li:is(div)
+  // .a:is(nav a)
+  // .a:is(li, dt)
+  // nav a
+  // ul > li
+  // nav ul > li
+  // :is(nav, aside) a
+  // .a, #b
+  // p, ul li
+  // -- in htmx
+  // <div hx-target="closest :is(form, dialog)"></div>
+  // <div hx-target="find :is(form, dialog)"></div>
+  // <div hx-target="next :is(form, dialog)"></div>
+  // <div hx-target="previous :is(form, dialog)"></div>
+  // <div hx-target="form, dialog"></div>
+  // <div hx-select="form, dialog"></div>
+  // <div hx-sync="closest .md\3ax:abort"></div>
+  // <div hx-status:4xx="select:&#39;[title=&quot;a\20 b&quot;]&#39;"></div>
+  // <div hx-on:click="take(&quot;.on&quot;, &quot;form, dialog&quot;)"></div>
+  // <div :text="q(&quot;[title=\&quot;a\\20in\\20 b\&quot;]&quot;).data.n"></div>
+  // <div :text="q(&quot;closest .w-1\\2f 2&quot;).data.n"></div>
+  // <div :text="q(&quot;form, dialog in this&quot;).data.n"></div>
+  // -- panics
+  // Html.Css.Selector.toString: the name of a class is empty
+  // Html.Css.Selector.toString: "a b" is not the name of a class, which has no space; for an element with two classes, write And([Class("a"), Class("b")])
+  // Html.Css.Selector.toString: "a	b" is not the name of an id, which has no space
+  // Html.Css.Selector.toString: the name of an attribute is empty
+  // Html.Css.Selector.toString: "a b" is not the name of an attribute, which has no space
+  // Html.Css.Selector.toString: "card" is not the name of a custom element: a lowercase letter, then lowercase letters, digits and "-", with a "-" in it
+  // Html.Css.Selector.toString: "My-card" is not the name of a custom element: a lowercase letter, then lowercase letters, digits and "-", with a "-" in it
+  // Html.Css.Selector.toString: "1-x" is not the name of a custom element: a lowercase letter, then lowercase letters, digits and "-", with a "-" in it
+  // Html.Css.Selector.toString: And([]) has nothing to match
+  // Html.Css.Selector.toString: Any([]) matches no element
+  // Html.Css.Selector.toString: Any([]) matches no element
+}

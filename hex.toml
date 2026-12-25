@@ -1,0 +1,4 @@
+[package]
+name = "htmx"
+version = "0.0.1"
+hex = "0.1"
