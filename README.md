@@ -46,7 +46,7 @@ let handle = (_req: Http.request, route: route) =>
   }
 
 pub let main = (_args: array<string>): result<unit, Error.t> => {
-  Http.serve(Http.router()->Http.routes(handle), ~port=8080)?
+  try Http.serve(Http.router()->Http.routes(handle), ~port=8080)
   Ok()
 }
 ```

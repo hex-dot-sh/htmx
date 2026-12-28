@@ -2202,7 +2202,7 @@ pub module Component = {
         return refused(stale)
       }
       let Ok(msg) = Json.Codec.fromJson(sent) else { return refused(stale) }
-      let next: 'model = c.update(req, model, msg)?
+      let next: 'model = try c.update(req, model, msg)
       Ok(Http.html(part(c, key, next)))
     })
 
